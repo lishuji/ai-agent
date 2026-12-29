@@ -4,22 +4,38 @@ import com.ailab.config.LlmProperties;
 import com.ailab.exception.LlmException;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
+import com.openai.core.Timeout;
 import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.openai.models.chat.completions.ChatCompletionMessage;
 import com.openai.models.completions.CompletionUsage;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.time.Duration;
 import java.util.List;
+
 
 public class BailianLlmClient implements LlmClient {
     private final OpenAIClient client;
     private final LlmProperties properties;
+
+    private static final Logger log = LoggerFactory.getLogger(BailianLlmClient.class);
 
     public BailianLlmClient(LlmProperties properties) {
         this.properties = properties;
         this.client = OpenAIOkHttpClient.builder()
                 .apiKey(properties.apiKey())
                 .baseUrl(properties.baseUrl())
+                .timeout(Timeout.builder()
+                        .connect(Duration.ofSeconds(30))
+                        .read(Duration.ofSeconds(30))
+                        .write(Duration.ofSeconds(30))
+                        .request(Duration.ofSeconds(30))
+                        .build())
+                .maxRetries(3)
+                .onRetry(e -> log.warn("LLM 请求重试 attempt={}/{} reason={} delay={}",
+                        e.attempt(), e.maxAttempts(), e.reason(), e.plannedDelay()))
                 .build();
     }
 

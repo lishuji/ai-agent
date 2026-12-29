@@ -1,5 +1,6 @@
 package com.ailab.service;
 
+import com.ailab.exception.LlmException;
 import com.ailab.llm.ChatMessage;
 import com.ailab.llm.LlmClient;
 
@@ -24,13 +25,14 @@ public class ChatService {
         // TODO 2: 调 llm.chat(history)
         // TODO 3: 把回复以 ASSISTANT 角色加进 history
         // TODO 4: 返回结果
+        this.history.add(ChatMessage.user(question));
         try {
-            this.history.add(ChatMessage.user(question));
             LlmClient.ChatResult result = llmClient.chat(history);
             this.history.add(ChatMessage.assistant(result.content()));
-            return new LlmClient.ChatResult(result.content(), result.promptTokens(), result.completionTokens());
-        } catch (Exception e) {
-            throw new UnsupportedOperationException(e.getMessage());
+            return result;
+        } catch (LlmException e) {
+            history.removeLast();
+            throw e;
         }
     }
 
