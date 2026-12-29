@@ -28,9 +28,9 @@ public class ChatService {
             this.history.add(ChatMessage.user(question));
             LlmClient.ChatResult result = llmClient.chat(history);
             this.history.add(ChatMessage.assistant(result.content()));
-            return result;
+            return new LlmClient.ChatResult(result.content(), result.promptTokens(), result.completionTokens());
         } catch (Exception e) {
-            throw new UnsupportedOperationException("待实现");
+            throw new UnsupportedOperationException(e.getMessage());
         }
     }
 
@@ -39,6 +39,8 @@ public class ChatService {
      */
     public void reset() {
         // TODO
+        this.history.clear();
+        this.history.add(ChatMessage.system(SYSTEM_PROMPT));
     }
 
     public int messageCount() {

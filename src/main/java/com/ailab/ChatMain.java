@@ -27,8 +27,10 @@ public class ChatMain {
                         continue;
                 }
 
-                String response = String.valueOf(chatService.ask(userInput));
-                System.out.println(response);
+                var response = chatService.ask(userInput);
+                System.out.printf(response.content());
+                System.out.printf("  [prompt=%d completion=%d 消息数=%d]%n",
+                        response.promptTokens(), response.completionTokens(), chatService.messageCount());
             }
         }
     }

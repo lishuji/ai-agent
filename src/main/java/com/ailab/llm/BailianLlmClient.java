@@ -17,7 +17,7 @@ public class BailianLlmClient implements LlmClient {
 
     public BailianLlmClient(LlmProperties properties) {
         this.properties = properties;
-        this.client = new OpenAIOkHttpClient.Builder()
+        this.client = OpenAIOkHttpClient.builder()
                 .apiKey(properties.apiKey())
                 .baseUrl(properties.baseUrl())
                 .build();
