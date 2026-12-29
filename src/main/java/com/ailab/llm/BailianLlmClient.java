@@ -5,14 +5,18 @@ import com.ailab.exception.LlmException;
 import com.openai.client.OpenAIClient;
 import com.openai.client.okhttp.OpenAIOkHttpClient;
 import com.openai.core.Timeout;
+import com.openai.core.http.StreamResponse;
 import com.openai.models.chat.completions.ChatCompletion;
+import com.openai.models.chat.completions.ChatCompletionChunk;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.openai.models.chat.completions.ChatCompletionMessage;
+import com.openai.models.chat.completions.ChatCompletionStreamOptions;
 import com.openai.models.completions.CompletionUsage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
+import java.util.Iterator;
 import java.util.List;
 
 
@@ -39,11 +43,9 @@ public class BailianLlmClient implements LlmClient {
                 .build();
     }
 
-    @Override
-    public ChatResult chat(List<ChatMessage> messages) {
+    private ChatCompletionCreateParams.Builder newParamsBuilder(List<ChatMessage> messages) {
         ChatCompletionCreateParams.Builder builder = ChatCompletionCreateParams.builder()
                 .model(properties.model());
-
         for (ChatMessage message : messages) {
             switch (message.role()) {
                 case USER -> builder.addUserMessage(message.content());
@@ -51,9 +53,13 @@ public class BailianLlmClient implements LlmClient {
                 case SYSTEM -> builder.addSystemMessage(message.content());
             }
         }
+        return builder;
+    }
 
+    @Override
+    public ChatResult chat(List<ChatMessage> messages) {
         try {
-            ChatCompletion resp = client.chat().completions().create(builder.build());
+            ChatCompletion resp = client.chat().completions().create(newParamsBuilder(messages).build());
             List<ChatCompletion.Choice> choices = resp.choices().orElse(List.of());
             if (choices.isEmpty()) {
                 throw new IllegalStateException("LLM 响应异常：未返回可用 choices");
@@ -72,6 +78,43 @@ public class BailianLlmClient implements LlmClient {
             throw e;
         } catch (Exception e) {
             throw new LlmException("调用 LLM 接口失败", e);
+        }
+    }
+
+    @Override
+    public ChatStreamResult chatStream(List<ChatMessage> messages) {
+        ChatCompletionCreateParams params = newParamsBuilder(messages)
+                .streamOptions(ChatCompletionStreamOptions.builder().includeUsage(true).build())
+                .build();
+
+        StringBuilder content = new StringBuilder();
+        long prompt = 0L;
+        long completion = 0L;
+        try (StreamResponse<ChatCompletionChunk> response = client.chat().completions().createStreaming(params)) {
+            Iterator<ChatCompletionChunk> chunks = response.stream().iterator();
+            while (chunks.hasNext()) {
+                ChatCompletionChunk chunk = chunks.next();
+                if (chunk.usage().isPresent()) {
+                    prompt = chunk.usage().flatMap(CompletionUsage::promptTokens).orElse(prompt);
+                    completion = chunk.usage().flatMap(CompletionUsage::completionTokens).orElse(completion);
+                }
+                List<ChatCompletionChunk.Choice> choices = chunk.choices().orElse(List.of());
+                if (choices.isEmpty()) {
+                    continue;
+                }
+                choices.getFirst().delta()
+                        .flatMap(ChatCompletionChunk.Choice.Delta::content)
+                        .ifPresent(delta -> {
+                            content.append(delta);
+                            System.out.print(delta);
+                        });
+            }
+            System.out.println();
+            return new ChatStreamResult(content.toString(), prompt, completion);
+        } catch (LlmException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new LlmException("流式调用 LLM 接口失败", e);
         }
     }
 }

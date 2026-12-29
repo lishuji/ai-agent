@@ -7,4 +7,9 @@ public interface LlmClient {
 
     record ChatResult(String content, long promptTokens, long completionTokens) {
     }
+
+    ChatStreamResult chatStream(List<ChatMessage> messages);
+
+    record ChatStreamResult(String content, long promptTokens, long completionTokens) {
+    }
 }

@@ -20,14 +20,14 @@ public class ChatService {
         this.history.add(ChatMessage.system(SYSTEM_PROMPT));
     }
 
-    public LlmClient.ChatResult ask(String question) {
+    public LlmClient.ChatStreamResult ask(String question) {
         // TODO 1: 把 question 加进 history
         // TODO 2: 调 llm.chat(history)
         // TODO 3: 把回复以 ASSISTANT 角色加进 history
         // TODO 4: 返回结果
         this.history.add(ChatMessage.user(question));
         try {
-            LlmClient.ChatResult result = llmClient.chat(history);
+            LlmClient.ChatStreamResult result = llmClient.chatStream(history);
             this.history.add(ChatMessage.assistant(result.content()));
             return result;
         } catch (LlmException e) {
