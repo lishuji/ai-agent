@@ -21,10 +21,6 @@ public class ChatService {
     }
 
     public LlmClient.ChatResult ask(String question) {
-        // TODO 1: 把 question 加进 history
-        // TODO 2: 调 llm.chat(history)
-        // TODO 3: 把回复以 ASSISTANT 角色加进 history
-        // TODO 4: 返回结果
         this.history.add(ChatMessage.user(question));
         try {
             LlmClient.ChatResult result = llmClient.chatStream(history);
@@ -36,11 +32,7 @@ public class ChatService {
         }
     }
 
-    /**
-     * 清空历史，但保留 system prompt —— 想想为什么不能直接 clear()
-     */
     public void reset() {
-        // TODO
         this.history.clear();
         this.history.add(ChatMessage.system(SYSTEM_PROMPT));
     }
