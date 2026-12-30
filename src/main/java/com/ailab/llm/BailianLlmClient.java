@@ -35,7 +35,6 @@ public class BailianLlmClient implements LlmClient {
                         .connect(Duration.ofSeconds(30))
                         .read(Duration.ofSeconds(30))
                         .write(Duration.ofSeconds(30))
-                        .request(Duration.ofSeconds(30))
                         .build())
                 .maxRetries(3)
                 .onRetry(e -> log.warn("LLM 请求重试 attempt={}/{} reason={} delay={}",
