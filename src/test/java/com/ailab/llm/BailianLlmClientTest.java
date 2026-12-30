@@ -90,7 +90,7 @@ class BailianLlmClientTest {
                 "data: [DONE]",
                 "") + "\n";
 
-        LlmClient.ChatStreamResult result = client.chatStream(List.of(ChatMessage.user("hi")));
+        LlmClient.ChatResult result = client.chatStream(List.of(ChatMessage.user("hi")));
 
         assertEquals("你好", result.content());
         assertEquals(12L, result.promptTokens());

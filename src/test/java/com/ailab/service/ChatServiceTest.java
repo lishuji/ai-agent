@@ -15,11 +15,11 @@ class ChatServiceTest {
 
     private static class StubLlmClient implements LlmClient {
         private final List<List<ChatMessage>> captured = new ArrayList<>();
-        private final List<LlmClient.ChatStreamResult> results = new ArrayList<>();
+        private final List<LlmClient.ChatResult> results = new ArrayList<>();
 
         StubLlmClient thenReturn(String... answers) {
             for (String answer : answers) {
-                results.add(new LlmClient.ChatStreamResult(answer, 10, 20));
+                results.add(new LlmClient.ChatResult(answer, 10, 20));
             }
             return this;
         }
@@ -30,7 +30,7 @@ class ChatServiceTest {
         }
 
         @Override
-        public LlmClient.ChatStreamResult chatStream(List<ChatMessage> messages) {
+        public LlmClient.ChatResult chatStream(List<ChatMessage> messages) {
             captured.add(List.copyOf(messages));
             if (results.isEmpty()) {
                 throw new LlmException("模拟调用失败", new RuntimeException("boom"));
@@ -50,7 +50,7 @@ class ChatServiceTest {
         assertEquals(3, service.messageCount());
         assertEquals(List.of(
                 ChatMessage.system("你是一个简洁的技术助手，回答不超过 200 字。"),
-                ChatMessage.user("问题1")), stub.captured.get(0));
+                ChatMessage.user("问题1")), stub.captured.getFirst());
 
         assertEquals("回答2", service.ask("问题2").content());
         assertEquals(5, service.messageCount());
@@ -58,7 +58,7 @@ class ChatServiceTest {
                 ChatMessage.system("你是一个简洁的技术助手，回答不超过 200 字。"),
                 ChatMessage.user("问题1"),
                 ChatMessage.assistant("回答1"),
-                ChatMessage.user("问题2")), stub.captured.get(1));
+                ChatMessage.user("问题2")), stub.captured.getFirst());
     }
 
     @Test
@@ -82,7 +82,7 @@ class ChatServiceTest {
 
         service.ask("新问题");
         assertEquals(ChatMessage.system("你是一个简洁的技术助手，回答不超过 200 字。"),
-                stub.captured.get(1).get(0));
+                stub.captured.get(1).getFirst());
         assertEquals(3, service.messageCount());
     }
 }

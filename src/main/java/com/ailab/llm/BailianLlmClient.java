@@ -82,7 +82,7 @@ public class BailianLlmClient implements LlmClient {
     }
 
     @Override
-    public ChatStreamResult chatStream(List<ChatMessage> messages) {
+    public ChatResult chatStream(List<ChatMessage> messages) {
         ChatCompletionCreateParams params = newParamsBuilder(messages)
                 .streamOptions(ChatCompletionStreamOptions.builder().includeUsage(true).build())
                 .build();
@@ -110,7 +110,7 @@ public class BailianLlmClient implements LlmClient {
                         });
             }
             System.out.println();
-            return new ChatStreamResult(content.toString(), prompt, completion);
+            return new ChatResult(content.toString(), prompt, completion);
         } catch (LlmException e) {
             throw e;
         } catch (Exception e) {
