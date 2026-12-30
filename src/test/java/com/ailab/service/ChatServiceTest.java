@@ -58,7 +58,7 @@ class ChatServiceTest {
                 ChatMessage.system("你是一个简洁的技术助手，回答不超过 200 字。"),
                 ChatMessage.user("问题1"),
                 ChatMessage.assistant("回答1"),
-                ChatMessage.user("问题2")), stub.captured.getFirst());
+                ChatMessage.user("问题2")), stub.captured.get(1));
     }
 
     @Test
